@@ -40,7 +40,7 @@ sudo adduser backupuser
 
 ```bash
 sudo mkdir -p /srv/backups/parrot
-sudo chown -R backupuser:backupuser /srv/backups
+sudo chown -R backupuser:backupuser /srv/backups/parrot
 sudo chmod 700 /srv/backups/parrot
 ```
 
