@@ -7,7 +7,6 @@ Here’s a **detailed, step-by-step guide** to back up **specific folders from y
 > Weekly, automatic backup of selected folders from your **Parrot OS PC** to a **remote Ubuntu server**, using **Restic** over **SSH**, with **encryption** and **compression**, and keeping only the last 4 weekly snapshots.
 
 ---
-
 # 🧱 STEP 1: Install Restic
 
 ### 🖥️ On Parrot OS (Your PC)
@@ -27,22 +26,25 @@ sudo apt install restic
 
 ---
 
-# 👤 STEP 2: Create a Backup User and Folders on Ubuntu Server
+# 👤 STEP 2: Create a Backup User and Folders on Ubuntu Server, Fix Permissions
 
 ### On the Ubuntu **server**:
+
+1. Create the backup user (if not already created):
 
 ```bash
 sudo adduser backupuser
 ```
 
-> Choose a strong password and remember it.
-
-Create a folder for this Parrot PC’s backups:
+2. Create the backup folder and set ownership and permissions properly:
 
 ```bash
 sudo mkdir -p /srv/backups/parrot
 sudo chown -R backupuser:backupuser /srv/backups
+sudo chmod 700 /srv/backups/parrot
 ```
+
+> **Important:** The backup directory **must be owned by `backupuser` and have restricted permissions (`700`)**, so that SSH and restic can write into it without permission denied errors.
 
 ---
 
@@ -70,7 +72,18 @@ Test login:
 ssh backupuser@<server_ip>
 ```
 
-> You should be logged in without typing a password.
+> You should be logged in **without typing a password**.
+
+If you still get "permission denied" on `.ssh` folder or authorized\_keys file:
+
+On the server:
+
+```bash
+sudo -i -u backupuser
+chmod 700 ~/.ssh
+chmod 600 ~/.ssh/authorized_keys
+exit
+```
 
 ---
 
@@ -85,17 +98,15 @@ export RESTIC_REPOSITORY="sftp:backupuser@<server_ip>:/srv/backups/parrot"
 export RESTIC_PASSWORD="YourStrongPassword"
 ```
 
-Now **initialize** the repository:
+Initialize the repository:
 
 ```bash
 restic init
 ```
 
-Output should say:
+Expected output:
 
 > created restic repository …
-
-✅ Now your remote repo is ready.
 
 ---
 
@@ -171,7 +182,7 @@ export RESTIC_REPOSITORY="sftp:backupuser@<server_ip>:/srv/backups/parrot"
 export RESTIC_PASSWORD="YourStrongPassword"
 ```
 
-Now modify your `backup.sh` script to load it:
+Modify your `backup.sh` to source it:
 
 ```bash
 #!/bin/bash
@@ -188,41 +199,9 @@ restic backup \
 restic forget --keep-weekly 4 --prune
 ```
 
-✅ Much cleaner and more secure.
-
 ---
 
-# 🧪 STEP 8: Test the Backup
-
-Run the script:
-
-```bash
-bash ~/backup.sh
-```
-
-Expected output:
-
-* Snapshot creation message
-* List of backed-up files
-* Prune output (old snapshots deleted)
-
----
-
-# 🗓️ STEP 9: Automate Weekly Backup
-
-Edit your crontab:
-
-```bash
-crontab -e
-```
-
-Add this line:
-
-```bash
-0 3 * * 1 /home/user/backup.sh >> /var/log/restic-backup.log 2>&1
-```
-
-✅ This runs the backup **every Monday at 3 AM**.
+✅ This runs the backup **every Saturday at 2 PM**.
 
 ---
 
@@ -255,6 +234,76 @@ restic restore latest --target ~/restored-files
 * **Backup the Restic password** somewhere safe — you can’t restore without it!
 
 ---
+
+One of the best things about **restic backups** is that **you can restore your data to any machine** as long as you have:
+
+* Access to the restic backup repository (on your server)
+* The repository password (`RESTIC_PASSWORD`)
+
+---
+
+### How to restore your backup on a new PC:
+
+---
+
+## 1. Install restic on the new PC
+
+On your new PC, install restic just like you did on your old one.
+
+---
+
+## 2. Set environment variables (pointing to your remote backup repository)
+
+```bash
+export RESTIC_PASSWORD="YourStrongPassword"
+export RESTIC_REPOSITORY="sftp:backup@192.168.1.73:/var/trojan/parrot"
+```
+
+---
+
+## 3. List snapshots available in the repository
+
+To see what backups are available:
+
+```bash
+restic snapshots
+```
+
+---
+
+## 4. Restore a snapshot
+
+You can restore the latest snapshot or a specific one.
+
+* To restore the latest snapshot **to the current directory**:
+
+```bash
+restic restore latest --target .
+```
+
+* Or restore to a specific folder (like your home folder):
+
+```bash
+restic restore latest --target /home/yourusername
+```
+
+---
+
+## 5. (Optional) Restore specific files or folders
+
+You can also restore specific files or directories from the snapshot.
+
+---
+
+### Important notes:
+
+* Your SSH key for user `backup` must work so restic can access the repository.
+* The restored files will have the permissions and timestamps preserved.
+* If you want to restore **system files or configurations**, be cautious and make sure to verify before overwriting existing files.
+* You can restore on any machine, even if it's different hardware or OS (as long as the files are compatible).
+
+---
+
 
 ## ✅ You're Done!
 
