@@ -200,6 +200,36 @@ restic forget --keep-weekly 4 --prune
 ```
 
 ---
+# 🧪 STEP 8: Test the Backup
+
+Run the script:
+
+```bash
+bash ~/backup.sh
+```
+
+Expected output:
+
+* Snapshot creation message
+* List of backed-up files
+* Prune output (old snapshots deleted)
+
+---
+
+# 🗓️ STEP 9: Automate Weekly Backup
+
+Edit your crontab:
+
+```bash
+crontab -e
+```
+
+Add this line:
+
+```cron
+0 14 * * 6 /bin/bash /home/venom/backup.sh >> /home/venom/backup.log 2>&1
+```
+
 
 ✅ This runs the backup **every Saturday at 2 PM**.
 
